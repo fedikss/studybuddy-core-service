@@ -1,0 +1,38 @@
+# studybuddy-core-service
+
+Сервис StudyBuddy: **основная логика: профили, подбор, календарь, занятия, чат, отзывы, жалобы, модерация**. Порт **4002**.
+
+Принимает запросы только от gateway (проверка `x-internal-key`, личность в `x-user-id`). Код: `src/api.js` (маршруты `/api/*`), `src/matching.js`, `src/meetings.js`, `src/profile.js`, `src/store.js`. Блокировка пользователя синхронизируется с сервисом auth. Общий код сервисов скопирован в `shared/`.
+
+## Запуск
+
+```bash
+npm run lint && npm test      # проверки
+PORT=4002 npm start               # запуск (нужен Node.js 20+, зависимостей нет)
+docker build -t studybuddy-core-service .   # образ
+```
+
+## Переменные окружения
+
+| Переменная | Назначение |
+|---|---|
+| `PORT` | порт (по умолчанию 4002) |
+| `AUTH_URL` | адрес auth-сервиса |
+| `INTERNAL_KEY` | ключ «сервис — сервис» (в production обязателен) |
+| `DATA_FILE` | JSON-файл с данными |
+
+## Ветки и слияние в прод
+
+Репозиторий — отдельный проект. `main` — прод. Работаем только в личных ветках `sandbox/<роль>-<номер>`:
+
+- `sandbox/backend-1`, `sandbox/backend-2` — личные ветки двух бэкенд-разработчиков.
+
+```bash
+git switch sandbox/backend-1
+git fetch origin && git merge origin/main     # подтянуть свежий main
+# ... работа, небольшие коммиты (Conventional Commits, ключ Jira в конце) ...
+npm run lint && npm test
+git push
+```
+
+Затем Pull Request **`sandbox/<роль>-<номер>` → `main`**. Проверки CI и «Политика веток» должны быть зелёными, нужен Approve другого участника. После слияния «CD (прод)» публикует образ `ghcr.io/fedikss/studybuddy-core-service`. Прямые коммиты и force-push в `main` запрещены. Общая схема системы — в репозитории [studybuddy](https://github.com/fedikss/studybuddy).

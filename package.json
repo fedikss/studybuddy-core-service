@@ -1,0 +1,13 @@
+{
+  "name": "studybuddy-core-service",
+  "version": "2.0.0",
+  "description": "основная логика: профили, подбор, календарь, занятия, чат, отзывы, жалобы, модерация",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node src/index.js",
+    "lint": "node scripts/lint.mjs",
+    "test": "node scripts/test.mjs"
+  }
+}
