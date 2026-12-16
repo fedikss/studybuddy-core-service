@@ -1,6 +1,6 @@
 {
   "name": "studybuddy-core-service",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "основная логика: профили, подбор, календарь, занятия, чат, отзывы, жалобы, модерация",
   "private": true,
   "license": "UNLICENSED",
