@@ -5,12 +5,20 @@ const { PROFILES, ADMIN } = require('../shared/seed');
 
 const DAY_MS = 24 * 3600 * 1000;
 
+/** Связи таблиц (FOREIGN KEY ... ON DELETE CASCADE): занятия → пользователи, чат/отзывы → занятия и пользователи, жалобы → пользователи. */
+const SCHEMA = {
+  meetings: { refs: { teacherId: 'users', learnerId: 'users' } },
+  messages: { refs: { meetingId: 'meetings', authorId: 'users' } },
+  reviews: { refs: { meetingId: 'meetings', fromId: 'users', toId: 'users' } },
+  reports: { refs: { reporterId: 'users', targetId: 'users' } },
+};
+
 /**
  * Хранилище core-сервиса: профили, занятия, сообщения чата, отзывы и жалобы.
  * Пароли здесь не хранятся — это зона ответственности auth-service.
  */
 function createStore({ profiles = PROFILES, file = null, now = () => new Date() } = {}) {
-  const { state, save, close } = createState(file, () => seed(profiles, now()));
+  const { state, save, close } = createState(file, () => seed(profiles, now()), SCHEMA);
   return {
     get users() {
       return state.users;

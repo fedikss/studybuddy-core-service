@@ -54,3 +54,45 @@ test('SQLite: порядок записей сохраняется', sqlite, () 
   assert.deepEqual(b.messages.map((m) => m.text), ['m1', 'm2', 'm3', 'm4', 'm5']);
   b.close();
 });
+
+test('SQLite: внешние ключи — удаление пользователя каскадно удаляет его занятия и сообщения', sqlite, () => {
+  const file = tmp();
+  const a = createStore({ file });
+  a.meetings.push({ id: 'm1', teacherId: 'u1', learnerId: 'u2' });
+  a.messages.push({ id: 'c1', seq: 1, meetingId: 'm1', authorId: 'u1', text: 'привет' });
+  a.save();
+  a.users.splice(a.users.findIndex((u) => u.id === 'u2'), 1);
+  a.save();
+  a.close();
+  const b = createStore({ file });
+  assert.equal(b.meetings.length, 0, 'занятие удалено вместе с участником');
+  assert.equal(b.messages.length, 0, 'сообщения удалены вместе с занятием');
+  b.close();
+});
+
+test('SQLite: ссылка на несуществующего пользователя отклоняется базой', sqlite, () => {
+  const a = createStore({ file: tmp() });
+  a.meetings.push({ id: 'm9', teacherId: 'u1', learnerId: 'нет-такого' });
+  assert.throws(() => a.save(), /FOREIGN KEY/);
+  a.close();
+});
+
+test('SQLite: база прежней версии (без столбцов-ссылок) мигрирует автоматически', sqlite, () => {
+  const { DatabaseSync } = require('node:sqlite');
+  const file = tmp();
+  const first = createStore({ file });
+  first.meetings.push({ id: 'm1', teacherId: 'u1', learnerId: 'u2' });
+  first.save();
+  first.close();
+  // имитируем старую схему: таблица meetings без столбцов teacherId/learnerId
+  const db = new DatabaseSync(file);
+  db.exec('DROP TABLE meetings; DROP TABLE messages; DROP TABLE reviews; CREATE TABLE meetings (id TEXT PRIMARY KEY, seq INTEGER NOT NULL, data TEXT NOT NULL)');
+  db.prepare('INSERT INTO meetings (id, seq, data) VALUES (?, ?, ?)').run('m1', 0, JSON.stringify({ id: 'm1', teacherId: 'u1', learnerId: 'u2' }));
+  db.close();
+  const migrated = createStore({ file });
+  assert.equal(migrated.meetings.length, 1);
+  migrated.users.splice(migrated.users.findIndex((u) => u.id === 'u2'), 1);
+  migrated.save();
+  migrated.close();
+  assert.equal(createStore({ file }).meetings.length, 0, 'после миграции работает каскадное удаление');
+});
