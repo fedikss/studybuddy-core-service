@@ -19,7 +19,7 @@ docker build -t studybuddy-core-service .   # образ
 | `PORT` | порт (по умолчанию 4002) |
 | `AUTH_URL` | адрес auth-сервиса |
 | `INTERNAL_KEY` | ключ «сервис — сервис» (в production обязателен) |
-| `DATA_FILE` | JSON-файл с данными |
+| `DATA_FILE` | путь к базе SQLite, например `data/core.sqlite` (без него данные только в памяти и пропадают при перезапуске) |
 
 ## Ветки (Git Flow)
 

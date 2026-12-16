@@ -1,6 +1,6 @@
 'use strict';
 
-const { createJsonState, nextId } = require('../shared/store');
+const { createState, nextId } = require('../shared/store');
 const { PROFILES, ADMIN } = require('../shared/seed');
 
 const DAY_MS = 24 * 3600 * 1000;
@@ -10,7 +10,7 @@ const DAY_MS = 24 * 3600 * 1000;
  * Пароли здесь не хранятся — это зона ответственности auth-service.
  */
 function createStore({ profiles = PROFILES, file = null, now = () => new Date() } = {}) {
-  const { state, save } = createJsonState(file, () => seed(profiles, now()));
+  const { state, save, close } = createState(file, () => seed(profiles, now()));
   return {
     get users() {
       return state.users;
@@ -32,6 +32,7 @@ function createStore({ profiles = PROFILES, file = null, now = () => new Date() 
     },
     nextId,
     save,
+    close,
   };
 }
 
