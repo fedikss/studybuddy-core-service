@@ -167,14 +167,17 @@ function registerRoutes(store, { route, now = () => new Date(), accounts }) {
       if (query.time === 'evening') return h >= 18;
       return true;
     };
-    const results = rank(seeker, pool, 50)
+    // Мягкий подбор: показываем всех активных, совпадения по предметам и времени поднимают выше.
+    // Иначе новый пользователь с редкими предметами или своим расписанием не видел бы никого.
+    const results = rank(seeker, pool, 100, { strict: false })
       .map((r) => ({ r, u: byId(r.candidateId) }))
       .filter(({ r, u }) => {
+        if (subject && !r.subjectMatch) return false;
         if (u.rating < minRating) return false;
         if (query.format && !u.formats.includes(query.format)) return false;
         if (query.goal && u.goal !== query.goal) return false;
         if (query.level && !subject && !u.teach.some((t) => t.level === query.level)) return false;
-        if (query.time && !r.commonSlots.some((s) => timeOk(Number(s.split('-')[1])))) return false;
+        if (query.time && !(r.commonSlots.length ? r.commonSlots : u.slots || []).some((s) => timeOk(Number(s.split('-')[1])))) return false;
         return true;
       })
       .map(({ r, u }) => ({
