@@ -12,22 +12,23 @@ function commonItems(a = [], b = []) {
 }
 
 /**
- * Оценка пары «ищущий — кандидат». Возвращает null, если пара не подходит:
- * кандидат не учит нужному предмету или нет общих свободных слотов.
+ * Оценка пары «ищущий — кандидат».
+ * strict (по умолчанию): null, если кандидат не учит нужному предмету или нет общих свободных слотов.
+ * strict: false — пара подходит всегда, совпадения только повышают оценку (для каталога в поиске).
  */
-function scorePair(seeker, candidate) {
+function scorePair(seeker, candidate, { strict = true } = {}) {
   if (seeker.id === candidate.id) return null;
 
   const wanted = (seeker.learn || []).map((x) => ({ subject: norm(x.subject), level: x.level }));
   const matches = (candidate.teach || []).filter((t) => wanted.some((w) => w.subject === norm(t.subject)));
-  if (matches.length === 0) return null;
+  if (strict && matches.length === 0) return null;
 
   const slots = commonItems(seeker.slots, candidate.slots);
-  if (slots.length === 0) return null;
+  if (strict && slots.length === 0) return null;
 
-  let score = WEIGHTS.subject;
+  let score = matches.length > 0 ? WEIGHTS.subject : 0;
 
-  const levelOk = matches.some((t) => {
+  const levelOk = matches.length > 0 && matches.some((t) => {
     const need = wanted.find((w) => w.subject === norm(t.subject));
     return LEVELS.indexOf(t.level) >= LEVELS.indexOf(need.level || 'beginner');
   });
@@ -48,13 +49,14 @@ function scorePair(seeker, candidate) {
     score: Math.round(score * 10) / 10,
     percent: Math.round((score / MAX_SCORE) * 100),
     commonSlots: slots,
+    subjectMatch: matches.length > 0,
   };
 }
 
 /** Подбирает и ранжирует партнёров для пользователя. */
-function rank(seeker, candidates, limit = 10) {
+function rank(seeker, candidates, limit = 10, options = {}) {
   return candidates
-    .map((c) => ({ result: scorePair(seeker, c), rating: c.rating || 0 }))
+    .map((c) => ({ result: scorePair(seeker, c, options), rating: c.rating || 0 }))
     .filter((x) => x.result)
     .sort((a, b) => b.result.score - a.result.score || b.rating - a.rating || a.result.candidateId.localeCompare(b.result.candidateId))
     .slice(0, limit)

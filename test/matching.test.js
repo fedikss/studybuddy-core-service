@@ -47,3 +47,15 @@ test('предметы сравниваются без учёта регистр
   const m = { ...maxim, teach: [{ subject: '  математический АНАЛИЗ ', level: 'advanced' }] };
   assert.ok(scorePair(alina, m));
 });
+
+test('мягкий режим: кандидат без общих предметов и слотов не отсекается, но ниже по оценке', () => {
+  const stranger = { ...maxim, id: 'u9', teach: [{ subject: 'Английский', level: 'advanced' }], slots: ['Tue-10'] };
+  assert.equal(scorePair(alina, stranger), null);
+  const loose = scorePair(alina, stranger, { strict: false });
+  assert.ok(loose);
+  assert.equal(loose.subjectMatch, false);
+  assert.deepEqual(loose.commonSlots, []);
+  const list = rank(alina, [stranger, maxim], 10, { strict: false });
+  assert.deepEqual(list.map((x) => x.candidateId), [maxim.id, 'u9']);
+  assert.equal(scorePair(alina, alina, { strict: false }), null);
+});
